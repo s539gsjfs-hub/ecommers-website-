@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TERRAVIA — Born From Earth</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --moss:       #2d4a2d;
+  --moss-light: #3d6b3d;
+  --forest:     #1a3320;
+  --deep:       #0d1f10;
+  --bark:       #3b2a1a;
+  --bark-light: #5c4030;
+  --soil:       #1e1610;
+  --stone:      #2a2a22;
+  --amber:      #c8800a;
+  --amber-light:#e8a020;
+  --amber-dim:  #7a4f08;
+  --fern:       #4a7c4a;
+  --sage:       #8aab7a;
+  --cream:      #e8e0cc;
+  --cream-dim:  #9a9080;
+  --mist:       rgba(138,171,122,0.08);
+  --border:     rgba(138,171,122,0.15);
+  --border-amber: rgba(200,128,10,0.2);
+  --bg:         #0a1208;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--cream);
+  font-family: 'Cormorant Garamond', serif;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* CURSOR */
+.cur { position:fixed; pointer-events:none; z-index:99999; transform:translate(-50%,-50%); }
+#cur1 { width:8px;height:8px;background:var(--sage);border-radius:50%;transition:width .2s,height .2s,background .2s; }
+#cur2 { width:32px;height:32px;border:1px solid var(--sage);border-radius:50%;opacity:.5;transition:all .15s ease-out; }
+
+/* CANVAS */
+#cvs { position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none; }
+
+/* GRAIN */
+body::before {
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:1;opacity:.6;
+}
+
+/* NAV */
+nav {
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:24px 64px;
+  background:rgba(10,18,8,0.9);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+  transition:padding .4s;
+}
+nav.scrolled { padding:16px 64px; }
+
+.logo {
+  font-family:'Playfair Display',serif;
+  font-size:22px;font-weight:900;letter-spacing:6px;
+  color:var(--sage);text-decoration:none;
+  display:flex;align-items:center;gap:10px;
+}
+.logo-dot { width:6px;height:6px;background:var(--amber);border-radius:50%;box-shadow:0 0 8px var(--amber);animation:glow 3s infinite; }
+
+.nav-links { display:flex;gap:44px;list-style:none; }
+.nav-links a {
+  font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--cream-dim);text-decoration:none;
+  transition:color .3s;position:relative;
+}
+.nav-links a::after {
+  content:'';position:absolute;bottom:-4px;left:0;width:0;height:1px;
+  background:var(--sage);transition:width .3s;
+}
+.nav-links a:hover { color:var(--sage); }
+.nav-links a:hover::after { width:100%; }
+
+.nav-cart {
+  display:flex;align-items:center;gap:8px;
+  font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--cream);
+  background:transparent;border:1px solid var(--border);
+  padding:10px 22px;cursor:none;text-decoration:none;
+  transition:all .3s;
+}
+.nav-cart:hover { border-color:var(--sage);color:var(--sage);background:var(--mist); }
+
+/* HERO */
+#hero {
+  min-height:100vh;display:flex;align-items:center;
+  padding:120px 64px 80px;
+  position:relative;overflow:hidden;z-index:2;
+}
+
+.hero-bg-text {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-family:'Playfair Display',serif;font-size:22vw;font-weight:900;
+  color:transparent;-webkit-text-stroke:1px rgba(138,171,122,0.04);
+  white-space:nowrap;pointer-events:none;letter-spacing:-4px;
+  user-select:none;
+}
+
+.hero-left { flex:1;max-width:640px; }
+
+.hero-tag {
+  font-family:'Space Mono',monospace;font-size:10px;letter-spacing:6px;
+  text-transform:uppercase;color:var(--amber);
+  display:flex;align-items:center;gap:14px;margin-bottom:32px;
+  opacity:0;animation:fadeUp .9s .2s forwards;
+}
+.hero-tag::before { content:'';width:40px;height:1px;background:var(--amber); }
+
+h1 {
+  font-family:'Playfair Display',serif;
+  font-size:clamp(52px,7vw,96px);
+  font-weight:900;line-height:.95;
+  letter-spacing:-2px;
+  opacity:0;animation:fadeUp .9s .4s forwards;
+}
+h1 em { font-style:italic;color:var(--sage); }
+h1 .outline {
+  -webkit-text-stroke:1px var(--moss-light);
+  color:transparent;display:block;
+}
+
+.hero-desc {
+  font-size:18px;font-weight:300;color:var(--cream-dim);
+  line-height:1.8;max-width:460px;margin-top:28px;letter-spacing:.3px;
+  opacity:0;animation:fadeUp .9s .6s forwards;
+}
+
+.hero-btns {
+  display:flex;gap:16px;margin-top:44px;flex-wrap:wrap;
+  opacity:0;animation:fadeUp .9s .8s forwards;
+}
+
+.btn-earth {
+  font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--bg);
+  background:linear-gradient(135deg,var(--sage),var(--fern));
+  border:none;padding:16px 36px;cursor:none;
+  text-decoration:none;display:inline-block;
+  position:relative;overflow:hidden;transition:all .3s;
+}
+.btn-earth::before {
+  content:'';position:absolute;inset:0;
+  background:rgba(255,255,255,0.1);
+  transform:translateX(-100%) skewX(-10deg);transition:transform .4s;
+}
+.btn-earth:hover::before { transform:translateX(200%) skewX(-10deg); }
+.btn-earth:hover { box-shadow:0 0 40px rgba(138,171,122,0.3),0 8px 30px rgba(0,0,0,0.4); transform:translateY(-2px); }
+
+.btn-ghost {
+  font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--cream-dim);
+  background:transparent;border:1px solid var(--border);
+  padding:16px 36px;cursor:none;text-decoration:none;display:inline-block;
+  transition:all .3s;
+}
+.btn-ghost:hover { border-color:var(--sage);color:var(--sage);background:var(--mist); }
+
+.hero-right {
+  flex:1;display:flex;justify-content:flex-end;align-items:center;
+  opacity:0;animation:fadeIn 1.2s .5s forwards;
+  position:relative;
+}
+
+.hero-card {
+  width:340px;height:460px;
+  background:linear-gradient(160deg,var(--forest) 0%,var(--soil) 100%);
+  border:1px solid var(--border);
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  padding:36px;
+}
+.hero-card::before {
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse at 30% 20%,rgba(74,124,74,0.25) 0%,transparent 60%),
+    radial-gradient(ellipse at 80% 80%,rgba(200,128,10,0.1) 0%,transparent 50%);
+}
+.hero-card-rings {
+  position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);
+  width:220px;height:220px;
+}
+.ring {
+  position:absolute;border-radius:50%;border:1px solid;top:50%;left:50%;transform:translate(-50%,-50%);
+  animation:expandRing 4s ease-out infinite;
+}
+.ring:nth-child(1) { width:80px;height:80px;border-color:rgba(138,171,122,0.5);animation-delay:0s; }
+.ring:nth-child(2) { width:130px;height:130px;border-color:rgba(138,171,122,0.25);animation-delay:.8s; }
+.ring:nth-child(3) { width:180px;height:180px;border-color:rgba(138,171,122,0.12);animation-delay:1.6s; }
+
+.hero-card-icon {
+  position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);
+  font-size:48px;filter:drop-shadow(0 0 20px rgba(138,171,122,0.4));
+}
+
+.hero-card-tag {
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:4px;
+  text-transform:uppercase;color:var(--amber);margin-bottom:10px;
+}
+.hero-card-name {
+  font-family:'Playfair Display',serif;font-size:22px;
+  font-weight:700;color:var(--cream);margin-bottom:6px;
+}
+.hero-card-sub { font-size:13px;color:var(--cream-dim);font-weight:300; }
+.hero-card-price {
+  margin-top:16px;font-family:'Playfair Display',serif;
+  font-size:28px;font-weight:700;color:var(--sage);
+}
+
+.floating-leaves {
+  position:absolute;top:-20px;right:-20px;
+  width:120px;height:120px;opacity:.15;
+  font-size:80px;animation:floatLeaf 6s ease-in-out infinite;
+}
+
+/* MARQUEE */
+.marquee-wrap {
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  overflow:hidden;padding:18px 0;
+  background:rgba(29,51,22,0.3);z-index:2;position:relative;
+}
+.marquee-track {
+  display:flex;gap:60px;width:max-content;
+  animation:marquee 25s linear infinite;
+}
+.marquee-track span {
+  font-family:'Playfair Display',serif;font-style:italic;
+  font-size:15px;color:var(--moss-light);letter-spacing:2px;white-space:nowrap;
+}
+.marquee-track span.accent { color:var(--amber);font-style:normal;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:4px; }
+
+/* SECTION BASE */
+section { position:relative;z-index:2; }
+
+.s-tag {
+  font-family:'Space Mono',monospace;font-size:10px;
+  letter-spacing:5px;text-transform:uppercase;color:var(--amber);
+  display:block;margin-bottom:16px;
+}
+.s-title {
+  font-family:'Playfair Display',serif;
+  font-size:clamp(32px,4vw,52px);font-weight:900;color:var(--cream);
+  line-height:1.1;
+}
+.s-title em { font-style:italic;color:var(--sage); }
+
+/* ABOUT */
+#about {
+  padding:140px 64px;
+  display:grid;grid-template-columns:1fr 1fr;gap:100px;align-items:center;
+}
+
+.about-visual {
+  position:relative;height:500px;
+}
+.about-block {
+  position:absolute;border:1px solid var(--border);
+  background:linear-gradient(135deg,var(--forest),var(--soil));
+  overflow:hidden;
+}
+.about-block-1 { top:0;left:0;width:280px;height:320px; }
+.about-block-2 { bottom:0;right:0;width:220px;height:260px;border-color:var(--border-amber); }
+.about-block::before {
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 50%,rgba(74,124,74,0.2),transparent 70%);
+}
+.about-block-emoji {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:64px;opacity:.3;
+  animation:floatLeaf 5s ease-in-out infinite;
+}
+.about-block-2 .about-block-emoji { animation-delay:2s;font-size:48px; }
+.about-num {
+  position:absolute;bottom:20px;left:20px;
+  font-family:'Playfair Display',serif;font-size:52px;
+  font-weight:900;color:var(--moss-light);opacity:.4;line-height:1;
+}
+
+.about-text .s-title { margin-bottom:28px; }
+.about-p {
+  font-size:17px;font-weight:300;color:var(--cream-dim);
+  line-height:1.9;margin-bottom:20px;letter-spacing:.3px;
+}
+.about-badges {
+  display:flex;flex-wrap:wrap;gap:10px;margin-top:32px;
+}
+.badge {
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;
+  text-transform:uppercase;padding:8px 16px;
+  border:1px solid var(--border);color:var(--sage);
+  background:rgba(74,124,74,0.06);
+}
+
+/* PRODUCTS */
+#products { padding:120px 64px; }
+.products-header { text-align:center;margin-bottom:80px; }
+.products-header .s-title { margin-bottom:16px; }
+.products-header p { font-size:17px;color:var(--cream-dim);font-weight:300; }
+
+.products-grid {
+  display:grid;grid-template-columns:repeat(3,1fr);gap:2px;
+  max-width:1200px;margin:0 auto;
+}
+
+.prod-card {
+  background:var(--forest);border:1px solid transparent;
+  position:relative;overflow:hidden;
+  transition:all .4s;cursor:none;
+}
+.prod-card:hover { border-color:var(--border);background:rgba(29,51,22,0.8); }
+.prod-card:hover .prod-img-wrap::before { opacity:1; }
+.prod-card:hover .prod-overlay { opacity:1; }
+
+.prod-img-wrap {
+  height:280px;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,var(--forest) 0%,var(--soil) 100%);
+  display:flex;align-items:center;justify-content:center;
+}
+.prod-img-wrap::before {
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 50%,rgba(138,171,122,0.15),transparent 70%);
+  opacity:0;transition:opacity .4s;
+}
+.prod-emoji { font-size:72px;opacity:.6;transition:transform .4s,opacity .4s; }
+.prod-card:hover .prod-emoji { transform:scale(1.1);opacity:.9; }
+
+.prod-overlay {
+  position:absolute;inset:0;
+  background:rgba(10,18,8,0.7);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity .3s;
+}
+.prod-overlay-btn {
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--bg);
+  background:var(--sage);border:none;padding:12px 28px;cursor:none;
+}
+
+.prod-info { padding:28px; }
+.prod-cat {
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:4px;
+  text-transform:uppercase;color:var(--amber);margin-bottom:10px;
+}
+.prod-name {
+  font-family:'Playfair Display',serif;font-size:20px;
+  font-weight:700;color:var(--cream);margin-bottom:6px;
+}
+.prod-desc { font-size:14px;color:var(--cream-dim);font-weight:300;line-height:1.6;margin-bottom:16px; }
+.prod-footer { display:flex;justify-content:space-between;align-items:center; }
+.prod-price {
+  font-family:'Playfair Display',serif;font-size:22px;
+  font-weight:700;color:var(--sage);
+}
+.prod-badge {
+  font-family:'Space Mono',monospace;font-size:8px;letter-spacing:2px;
+  text-transform:uppercase;padding:4px 10px;
+  background:rgba(200,128,10,0.15);border:1px solid var(--border-amber);
+  color:var(--amber);
+}
+
+/* FEATURES */
+#features {
+  padding:120px 64px;
+  background:linear-gradient(180deg,transparent,rgba(29,51,22,0.2),transparent);
+}
+.features-grid {
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  max-width:1200px;margin:80px auto 0;
+  border:1px solid var(--border);
+}
+.feat {
+  padding:48px 36px;border-right:1px solid var(--border);
+  position:relative;overflow:hidden;transition:background .4s;
+}
+.feat:last-child { border-right:none; }
+.feat:hover { background:rgba(74,124,74,0.06); }
+.feat-icon { font-size:36px;margin-bottom:24px;display:block; }
+.feat-title {
+  font-family:'Playfair Display',serif;font-size:18px;
+  font-weight:700;color:var(--cream);margin-bottom:12px;
+}
+.feat-desc { font-size:14px;color:var(--cream-dim);font-weight:300;line-height:1.7; }
+.feat-line {
+  position:absolute;bottom:0;left:0;width:0;height:2px;
+  background:linear-gradient(90deg,var(--sage),transparent);transition:width .5s;
+}
+.feat:hover .feat-line { width:100%; }
+
+/* TESTIMONIALS */
+#testimonials { padding:120px 64px; }
+.test-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:2px;
+  max-width:1100px;margin:80px auto 0;
+}
+.test-card {
+  padding:48px;background:rgba(29,51,22,0.3);
+  border:1px solid var(--border);position:relative;
+  transition:all .4s;overflow:hidden;
+}
+.test-card:hover { background:rgba(29,51,22,0.5);border-color:rgba(138,171,122,0.25); }
+.test-card::before {
+  content:'"';position:absolute;top:20px;right:28px;
+  font-family:'Playfair Display',serif;font-size:100px;font-style:italic;
+  color:var(--moss-light);opacity:.15;line-height:1;
+}
+.test-stars { color:var(--amber);font-size:13px;margin-bottom:20px;letter-spacing:3px; }
+.test-text {
+  font-size:16px;font-weight:300;color:var(--cream);
+  line-height:1.8;margin-bottom:28px;font-style:italic;
+}
+.test-author { display:flex;align-items:center;gap:14px; }
+.test-av {
+  width:46px;height:46px;
+  background:linear-gradient(135deg,var(--moss),var(--fern));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-size:17px;
+  font-weight:700;color:var(--cream);flex-shrink:0;
+}
+.test-name { font-family:'Playfair Display',serif;font-size:15px;color:var(--sage);font-weight:700; }
+.test-role { font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--cream-dim); }
+
+/* CTA */
+#cta {
+  padding:160px 64px;text-align:center;
+  position:relative;overflow:hidden;
+}
+#cta::before {
+  content:'';position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:700px;height:500px;
+  background:radial-gradient(ellipse,rgba(74,124,74,0.12) 0%,transparent 70%);
+  pointer-events:none;
+}
+.cta-eyebrow {
+  font-family:'Space Mono',monospace;font-size:10px;letter-spacing:6px;
+  text-transform:uppercase;color:var(--amber);
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  margin-bottom:28px;
+}
+.cta-eyebrow::before,.cta-eyebrow::after {
+  content:'';width:50px;height:1px;background:var(--amber-dim);
+}
+.cta-title {
+  font-family:'Playfair Display',serif;
+  font-size:clamp(40px,6vw,80px);font-weight:900;
+  color:var(--cream);line-height:1;margin-bottom:20px;
+}
+.cta-title em { font-style:italic;color:var(--sage); }
+.cta-sub { font-size:18px;color:var(--cream-dim);font-weight:300;margin-bottom:48px;letter-spacing:.5px; }
+.cta-input-wrap {
+  display:flex;max-width:480px;margin:0 auto 20px;gap:0;
+}
+.cta-input {
+  flex:1;background:rgba(255,255,255,0.04);border:1px solid var(--border);
+  border-right:none;padding:16px 24px;
+  font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--cream);
+  outline:none;transition:border-color .3s;
+}
+.cta-input::placeholder { color:var(--cream-dim); }
+.cta-input:focus { border-color:var(--sage); }
+.cta-submit {
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--bg);
+  background:var(--sage);border:none;padding:16px 28px;cursor:none;
+  transition:all .3s;
+}
+.cta-submit:hover { background:var(--cream); }
+.cta-note { font-size:13px;color:var(--cream-dim);font-weight:300; }
+
+/* FOOTER */
+footer {
+  border-top:1px solid var(--border);padding:60px 64px 40px;
+  position:relative;z-index:2;
+}
+.foot-grid {
+  display:grid;grid-template-columns:2fr 1fr 1fr 1fr;
+  gap:60px;margin-bottom:60px;max-width:1200px;margin-left:auto;margin-right:auto;
+}
+.foot-brand .logo { font-size:18px;margin-bottom:16px; }
+.foot-brand p { font-size:14px;color:var(--cream-dim);font-weight:300;line-height:1.7;max-width:240px; }
+.foot-col h5 {
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:4px;
+  text-transform:uppercase;color:var(--sage);margin-bottom:20px;
+}
+.foot-col ul { list-style:none; }
+.foot-col li { margin-bottom:10px; }
+.foot-col a {
+  font-size:14px;color:var(--cream-dim);text-decoration:none;
+  font-weight:300;transition:color .3s;
+}
+.foot-col a:hover { color:var(--sage); }
+.foot-bottom {
+  border-top:1px solid var(--border);padding-top:28px;
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:12px;max-width:1200px;margin:0 auto;
+}
+.foot-copy {
+  font-family:'Space Mono',monospace;font-size:10px;
+  color:var(--cream-dim);letter-spacing:2px;
+}
+
+/* SCROLL REVEAL */
+.reveal { opacity:0;transform:translateY(36px);transition:all .7s ease; }
+.reveal.visible { opacity:1;transform:translateY(0); }
+.reveal-left { opacity:0;transform:translateX(-40px);transition:all .7s ease; }
+.reveal-left.visible { opacity:1;transform:translateX(0); }
+.reveal-right { opacity:0;transform:translateX(40px);transition:all .7s ease; }
+.reveal-right.visible { opacity:1;transform:translateX(0); }
+
+/* ANIMATIONS */
+@keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes glow { 0%,100%{box-shadow:0 0 8px var(--amber)} 50%{box-shadow:0 0 18px var(--amber)} }
+@keyframes floatLeaf {
+  0%,100%{transform:translate(-50%,-50%) rotate(-5deg)}
+  50%{transform:translate(-50%,-58%) rotate(5deg)}
+}
+@keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+@keyframes expandRing {
+  0%{transform:translate(-50%,-50%) scale(.5);opacity:.8}
+  100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--moss)}
+::-webkit-scrollbar-thumb:hover{background:var(--sage)}
+
+@media(max-width:900px){
+  nav{padding:16px 24px}
+  .nav-links{display:none}
+  #hero{padding:120px 24px 80px;flex-direction:column;gap:60px}
+  .hero-right{justify-content:center}
+  #about{padding:80px 24px;grid-template-columns:1fr}
+  .about-visual{height:300px}
+  #products{padding:80px 24px}
+  .products-grid{grid-template-columns:1fr}
+  #features{padding:80px 24px}
+  .features-grid{grid-template-columns:1fr 1fr}
+  .feat{border-bottom:1px solid var(--border)}
+  #testimonials{padding:80px 24px}
+  .test-grid{grid-template-columns:1fr}
+  #cta{padding:100px 24px}
+  footer{padding:40px 24px}
+  .foot-grid{grid-template-columns:1fr 1fr;gap:40px}
+}
+</style>
+</head>
+<body>
+
+<div class="cur" id="cur1"></div>
+<div class="cur" id="cur2"></div>
+<canvas id="cvs"></canvas>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="logo"><div class="logo-dot"></div>TERRAVIA</a>
+  <ul class="nav-links">
+    <li><a href="#about">Story</a></li>
+    <li><a href="#products">Collection</a></li>
+    <li><a href="#features">Values</a></li>
+    <li><a href="#testimonials">Reviews</a></li>
+  </ul>
+  <a href="#products" class="nav-cart">Shop Now →</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg-text">EARTH</div>
+  <div class="hero-left">
+    <div class="hero-tag">Rooted in Nature · Crafted for Life</div>
+    <h1>
+      Born From<br>
+      <em>Ancient</em>
+      <span class="outline">Forest</span>
+    </h1>
+    <p class="hero-desc">Premium earth-sourced products harvested from the world's oldest forests. Every piece carries the memory of soil, stone, and centuries of wild growth.</p>
+    <div class="hero-btns">
+      <a href="#products" class="btn-earth">Explore Collection</a>
+      <a href="#about" class="btn-ghost">Our Story</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-card">
+      <div class="floating-leaves">🌿</div>
+      <div class="hero-card-rings">
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <div class="ring"></div>
+      </div>
+      <div class="hero-card-icon">🌲</div>
+      <div class="hero-card-tag">New Arrival</div>
+      <div class="hero-card-name">Ancient Pine Essence</div>
+      <div class="hero-card-sub">Cold-pressed · 100% Wild Harvest</div>
+      <div class="hero-card-price">$89</div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span>Wild Harvested</span><span class="accent">✦</span>
+    <span>Zero Chemicals</span><span class="accent">✦</span>
+    <span>Ancient Forest Sources</span><span class="accent">✦</span>
+    <span>Carbon Neutral</span><span class="accent">✦</span>
+    <span>Hand Crafted</span><span class="accent">✦</span>
+    <span>Soil Certified</span><span class="accent">✦</span>
+    <span>Wild Harvested</span><span class="accent">✦</span>
+    <span>Zero Chemicals</span><span class="accent">✦</span>
+    <span>Ancient Forest Sources</span><span class="accent">✦</span>
+    <span>Carbon Neutral</span><span class="accent">✦</span>
+    <span>Hand Crafted</span><span class="accent">✦</span>
+    <span>Soil Certified</span><span class="accent">✦</span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-visual reveal-left">
+    <div class="about-block about-block-1">
+      <div class="about-block-emoji">🌳</div>
+      <div class="about-num">01</div>
+    </div>
+    <div class="about-block about-block-2">
+      <div class="about-block-emoji">🍄</div>
+      <div class="about-num">02</div>
+    </div>
+  </div>
+  <div class="about-text reveal-right">
+    <span class="s-tag">◆ Our Origin</span>
+    <h2 class="s-title">Deeper Than<br>The <em>Surface</em></h2>
+    <p class="about-p">Terravia was born from a single belief — that the earth holds everything we need. We venture into ancient forests, remote valleys, and forgotten meadows to source ingredients that have healed, nourished, and sustained life for millennia.</p>
+    <p class="about-p">Every product in our collection tells the story of its origin. The soil it grew in. The rain that fed it. The hands that harvested it at the peak of its power.</p>
+    <div class="about-badges">
+      <span class="badge">🌱 Certified Organic</span>
+      <span class="badge">🌍 Carbon Neutral</span>
+      <span class="badge">🤝 Fair Trade</span>
+      <span class="badge">🔬 Lab Verified</span>
+      <span class="badge">♻️ Zero Waste</span>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUCTS -->
+<section id="products">
+  <div class="products-header reveal">
+    <span class="s-tag">◆ Collection</span>
+    <h2 class="s-title">The Earth's <em>Finest</em></h2>
+    <p>Harvested at peak potency. Delivered to your door.</p>
+  </div>
+  <div class="products-grid">
+    <div class="prod-card reveal">
+      <div class="prod-img-wrap">
+        <div class="prod-emoji">🌲</div>
+        <div class="prod-overlay"><button class="prod-overlay-btn">Add to Cart</button></div>
+      </div>
+      <div class="prod-info">
+        <div class="prod-cat">Forest Essence</div>
+        <div class="prod-name">Ancient Pine Oil</div>
+        <div class="prod-desc">Cold-pressed from 200-year-old pines. Rich in resin acids and forest phytoncides.</div>
+        <div class="prod-footer">
+          <div class="prod-price">$89</div>
+          <div class="prod-badge">Bestseller</div>
+        </div>
+      </div>
+    </div>
+    <div class="prod-card reveal">
+      <div class="prod-img-wrap">
+        <div class="prod-emoji">🍄</div>
+        <div class="prod-overlay"><button class="prod-overlay-btn">Add to Cart</button></div>
+      </div>
+      <div class="prod-info">
+        <div class="prod-cat">Earth Medicine</div>
+        <div class="prod-name">Black Forest Mushroom</div>
+        <div class="prod-desc">Wildcrafted reishi and chaga blend. Harvested by hand from old-growth birch forests.</div>
+        <div class="prod-footer">
+          <div class="prod-price">$64</div>
+          <div class="prod-badge">New</div>
+        </div>
+      </div>
+    </div>
+    <div class="prod-card reveal">
+      <div class="prod-img-wrap">
+        <div class="prod-emoji">🌿</div>
+        <div class="prod-overlay"><button class="prod-overlay-btn">Add to Cart</button></div>
+      </div>
+      <div class="prod-info">
+        <div class="prod-cat">Sacred Herb</div>
+        <div class="prod-name">Moss & Fern Tonic</div>
+        <div class="prod-desc">Living moss extract blended with ancient fern spores. Detoxifying and restorative.</div>
+        <div class="prod-footer">
+          <div class="prod-price">$54</div>
+          <div class="prod-badge">Limited</div>
+        </div>
+      </div>
+    </div>
+    <div class="prod-card reveal">
+      <div class="prod-img-wrap">
+        <div class="prod-emoji">🪨</div>
+        <div class="prod-overlay"><button class="prod-overlay-btn">Add to Cart</button></div>
+      </div>
+      <div class="prod-info">
+        <div class="prod-cat">Stone Mineral</div>
+        <div class="prod-name">Deep Earth Clay</div>
+        <div class="prod-desc">Mineral-dense volcanic clay from 3km below the surface. Pure geological power.</div>
+        <div class="prod-footer">
+          <div class="prod-price">$42</div>
+          <div class="prod-badge">Raw</div>
+        </div>
+      </div>
+    </div>
+    <div class="prod-card reveal">
+      <div class="prod-img-wrap">
+        <div class="prod-emoji">🌰</div>
+        <div class="prod-overlay"><button class="prod-overlay-btn">Add to Cart</button></div>
+      </div>
+      <div class="prod-info">
+        <div class="prod-cat">Wild Seed</div>
+        <div class="prod-name">Forest Nut Butter</div>
+        <div class="prod-desc">Stone-ground from foraged hazelnuts, acorns, and wild chestnuts. Primal nutrition.</div>
+        <div class="prod-footer">
+          <div class="prod-price">$38</div>
+          <div class="prod-badge">Foraged</div>
+        </div>
+      </div>
+    </div>
+    <div class="prod-card reveal">
+      <div class="prod-img-wrap">
+        <div class="prod-emoji">🌑</div>
+        <div class="prod-overlay"><button class="prod-overlay-btn">Add to Cart</button></div>
+      </div>
+      <div class="prod-info">
+        <div class="prod-cat">Dark Matter</div>
+        <div class="prod-name">Activated Charcoal Kit</div>
+        <div class="prod-desc">Birchwood charcoal, activated by fire. Ancient purification method. Modern purity.</div>
+        <div class="prod-footer">
+          <div class="prod-price">$72</div>
+          <div class="prod-badge">Sacred</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-header reveal" style="text-align:center">
+    <span class="s-tag">◆ Our Promise</span>
+    <h2 class="s-title">The <em>Terravia</em> Standard</h2>
+  </div>
+  <div class="features-grid">
+    <div class="feat reveal">
+      <span class="feat-icon">🌱</span>
+      <div class="feat-title">Wild Harvested</div>
+      <p class="feat-desc">Every ingredient is collected from its natural habitat at peak potency. Never farmed. Never forced. Always wild.</p>
+      <div class="feat-line"></div>
+    </div>
+    <div class="feat reveal">
+      <span class="feat-icon">🔬</span>
+      <div class="feat-title">Lab Verified</div>
+      <p class="feat-desc">Third-party testing on every batch. Full spectrum analysis for purity, potency, and the absence of contaminants.</p>
+      <div class="feat-line"></div>
+    </div>
+    <div class="feat reveal">
+      <span class="feat-icon">🌍</span>
+      <div class="feat-title">Earth First</div>
+      <p class="feat-desc">Carbon neutral operations. Regenerative harvesting practices. We take only what the forest freely gives.</p>
+      <div class="feat-line"></div>
+    </div>
+    <div class="feat reveal">
+      <span class="feat-icon">📦</span>
+      <div class="feat-title">Zero Waste</div>
+      <p class="feat-desc">All packaging is compostable, recycled, or reusable. Our goal is to leave the earth better than we found it.</p>
+      <div class="feat-line"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="reveal" style="text-align:center;margin-bottom:80px">
+    <span class="s-tag">◆ From the Forest Community</span>
+    <h2 class="s-title">Those Who <em>Returned</em><br>to Earth</h2>
+  </div>
+  <div class="test-grid">
+    <div class="test-card reveal">
+      <div class="test-stars">★★★★★</div>
+      <p class="test-text">The Ancient Pine Oil changed my entire skincare ritual. You can genuinely feel the difference between something harvested with care and something manufactured. This is the real thing.</p>
+      <div class="test-author">
+        <div class="test-av">RL</div>
+        <div>
+          <div class="test-name">Rosa Lindqvist</div>
+          <div class="test-role">Herbalist · Stockholm</div>
+        </div>
+      </div>
+    </div>
+    <div class="test-card reveal">
+      <div class="test-stars">★★★★★</div>
+      <p class="test-text">I've tried dozens of mushroom supplements. Terravia's Black Forest blend is incomparable — the depth of flavor, the effect, the packaging. Every detail screams intention and quality.</p>
+      <div class="test-author">
+        <div class="test-av">MK</div>
+        <div>
+          <div class="test-name">Marcus Kato</div>
+          <div class="test-role">Forager · Kyoto</div>
+        </div>
+      </div>
+    </div>
+    <div class="test-card reveal">
+      <div class="test-stars">★★★★★</div>
+      <p class="test-text">What I love most is the transparency. I know exactly which forest my pine oil came from, who harvested it, and when. That traceability is everything to me. Terravia delivers it completely.</p>
+      <div class="test-author">
+        <div class="test-av">SB</div>
+        <div>
+          <div class="test-name">Simone Bauer</div>
+          <div class="test-role">Naturopath · Bavaria</div>
+        </div>
+      </div>
+    </div>
+    <div class="test-card reveal">
+      <div class="test-stars">★★★★★</div>
+      <p class="test-text">As someone who spends months in the wilderness, I know what real forest products smell and feel like. Terravia captures the essence perfectly. It's like bringing the forest home.</p>
+      <div class="test-author">
+        <div class="test-av">JP</div>
+        <div>
+          <div class="test-name">James Parrish</div>
+          <div class="test-role">Wilderness Guide · Canada</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-eyebrow">Join the Earth Circle</div>
+  <h2 class="cta-title reveal">Return to<br><em>Something Real</em></h2>
+  <p class="cta-sub reveal">Get 15% off your first order and early access to new forest harvests.</p>
+  <div class="cta-input-wrap reveal">
+    <input type="email" class="cta-input" placeholder="your@email.com">
+    <button class="cta-submit">Claim Offer</button>
+  </div>
+  <p class="cta-note reveal">No spam. Unsubscribe any time. We respect the earth — and your inbox.</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <a href="#" class="logo"><div class="logo-dot"></div>TERRAVIA</a>
+      <p>Born from ancient forests. Crafted for those who choose to live closer to the earth. Wild, pure, and intentional.</p>
+    </div>
+    <div class="foot-col">
+      <h5>Collection</h5>
+      <ul>
+        <li><a href="#">Forest Essences</a></li>
+        <li><a href="#">Earth Minerals</a></li>
+        <li><a href="#">Wild Herbs</a></li>
+        <li><a href="#">Mushroom Blends</a></li>
+        <li><a href="#">Gift Sets</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h5>Company</h5>
+      <ul>
+        <li><a href="#">Our Story</a></li>
+        <li><a href="#">Sourcing</a></li>
+        <li><a href="#">Sustainability</a></li>
+        <li><a href="#">Lab Reports</a></li>
+        <li><a href="#">Careers</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h5>Support</h5>
+      <ul>
+        <li><a href="#">Shipping</a></li>
+        <li><a href="#">Returns</a></li>
+        <li><a href="#">FAQ</a></li>
+        <li><a href="#">Contact</a></li>
+        <li><a href="#">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span class="foot-copy">© 2025 TERRAVIA · All Rights Reserved</span>
+    <span class="foot-copy">🌿 Rooted in Earth</span>
+  </div>
+</footer>
+
+<script>
+// CURSOR
+const c1=document.getElementById('cur1'),c2=document.getElementById('cur2');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function anim(){
+  c1.style.left=mx+'px';c1.style.top=my+'px';
+  rx+=(mx-rx)*.1;ry+=(my-ry)*.1;
+  c2.style.left=rx+'px';c2.style.top=ry+'px';
+  requestAnimationFrame(anim);
+})();
+document.querySelectorAll('a,button').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{c1.style.width='16px';c1.style.height='16px';c2.style.width='50px';c2.style.height='50px';});
+  el.addEventListener('mouseleave',()=>{c1.style.width='8px';c1.style.height='8px';c2.style.width='32px';c2.style.height='32px';});
+});
+
+// CANVAS — falling leaves / spores
+const cvs=document.getElementById('cvs');
+const ctx=cvs.getContext('2d');
+cvs.width=window.innerWidth;cvs.height=window.innerHeight;
+window.addEventListener('resize',()=>{cvs.width=window.innerWidth;cvs.height=window.innerHeight;});
+
+const pts=[];
+for(let i=0;i<80;i++){
+  pts.push({
+    x:Math.random()*cvs.width,
+    y:Math.random()*cvs.height,
+    r:Math.random()*1.5+.3,
+    vx:(Math.random()-.5)*.25,
+    vy:Math.random()*.15+.05,
+    o:Math.random()*.5+.1,
+    green:Math.random()>.4
+  });
+}
+function draw(){
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  pts.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.y>cvs.height)p.y=0;
+    if(p.x<0)p.x=cvs.width;
+    if(p.x>cvs.width)p.x=0;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.green?`rgba(74,124,74,${p.o})`:`rgba(200,128,10,${p.o*.5})`;
+    ctx.fill();
+  });
+  // soft connections
+  for(let i=0;i<pts.length;i++){
+    for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<90){
+        ctx.beginPath();
+        ctx.moveTo(pts[i].x,pts[i].y);
+        ctx.lineTo(pts[j].x,pts[j].y);
+        ctx.strokeStyle=`rgba(74,124,74,${(1-d/90)*.07})`;
+        ctx.lineWidth=.5;ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+// SCROLL REVEAL
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const els=e.target.querySelectorAll?e.target.querySelectorAll('.reveal,.reveal-left,.reveal-right'):[e.target];
+      // stagger children
+      let delay=0;
+      e.target.querySelectorAll('.prod-card,.feat,.test-card').forEach(el=>{
+        setTimeout(()=>el.classList.add('visible'),delay);
+        delay+=100;
+      });
+      e.target.classList.add('visible');
+    }
+  });
+},{threshold:.08});
+
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el=>obs.observe(el));
+
+// NAV SCROLL
+window.addEventListener('scroll',()=>{
+  document.getElementById('nav').classList.toggle('scrolled',window.scrollY>60);
+});
+
+// FAQ / accordion not needed — product site
+// Smooth product card hover sound-like micro effect is CSS only
+
+// Counter for hero stats if present
+</script>
+</body>
+</html>
